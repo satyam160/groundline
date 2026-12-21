@@ -1,0 +1,45 @@
+services:
+  db:
+    image: pgvector/pgvector:pg16
+    container_name: groundline-db
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-groundline}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-groundline}
+      POSTGRES_DB: ${POSTGRES_DB:-groundline}
+    ports:
+      - "5432:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-groundline} -d ${POSTGRES_DB:-groundline}"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  api:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: groundline-api
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      GROUNDLINE_ENV: production
+      GROUNDLINE_DATABASE_URL: postgresql://${POSTGRES_USER:-groundline}:${POSTGRES_PASSWORD:-groundline}@db:5432/${POSTGRES_DB:-groundline}
+      GROUNDLINE_LLM_PROVIDER: ${GROUNDLINE_LLM_PROVIDER:-gemini}
+      GROUNDLINE_EMBEDDING_PROVIDER: ${GROUNDLINE_EMBEDDING_PROVIDER:-gemini}
+      GEMINI_API_KEY: ${GEMINI_API_KEY:-}
+      GROUNDLINE_GEMINI_GENERATION_MODEL: ${GROUNDLINE_GEMINI_GENERATION_MODEL:-gemini-4-hydrogen}
+      GROUNDLINE_GEMINI_EMBEDDING_MODEL: ${GROUNDLINE_GEMINI_EMBEDDING_MODEL:-gemini-embedding-001}
+      GROUNDLINE_OPENAI_BASE_URL: ${GROUNDLINE_OPENAI_BASE_URL:-https://api.openai.com/v1}
+      GROUNDLINE_OPENAI_API_KEY: ${GROUNDLINE_OPENAI_API_KEY:-}
+      GROUNDLINE_OPENAI_GENERATION_MODEL: ${GROUNDLINE_OPENAI_GENERATION_MODEL:-gpt-4o-mini}
+      GROUNDLINE_OPENAI_EMBEDDING_MODEL: ${GROUNDLINE_OPENAI_EMBEDDING_MODEL:-text-embedding-3-small}
+      GROUNDLINE_EMBEDDING_DIMENSIONS: ${GROUNDLINE_EMBEDDING_DIMENSIONS:-768}
+      GROUNDLINE_CORS_ORIGINS: '["http://localhost:5173","http://127.0.0.1:5173"]'
+    ports:
+      - "8000:8000"
+
+volumes:
+  pgdata:
