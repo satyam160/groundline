@@ -26,6 +26,7 @@ services:
         condition: service_healthy
     environment:
       GROUNDLINE_ENV: production
+      PORT: ${PORT:-8000}
       GROUNDLINE_DATABASE_URL: postgresql://${POSTGRES_USER:-groundline}:${POSTGRES_PASSWORD:-groundline}@db:5432/${POSTGRES_DB:-groundline}
       GROUNDLINE_LLM_PROVIDER: ${GROUNDLINE_LLM_PROVIDER:-gemini}
       GROUNDLINE_EMBEDDING_PROVIDER: ${GROUNDLINE_EMBEDDING_PROVIDER:-gemini}
@@ -37,7 +38,7 @@ services:
       GROUNDLINE_OPENAI_GENERATION_MODEL: ${GROUNDLINE_OPENAI_GENERATION_MODEL:-gpt-4o-mini}
       GROUNDLINE_OPENAI_EMBEDDING_MODEL: ${GROUNDLINE_OPENAI_EMBEDDING_MODEL:-text-embedding-3-small}
       GROUNDLINE_EMBEDDING_DIMENSIONS: ${GROUNDLINE_EMBEDDING_DIMENSIONS:-768}
-      GROUNDLINE_CORS_ORIGINS: '["http://localhost:5173","http://127.0.0.1:5173"]'
+      GROUNDLINE_CORS_ORIGINS: ${GROUNDLINE_CORS_ORIGINS:-["http://localhost:5173","http://127.0.0.1:5173","http://localhost:8000"]}
     ports:
       - "8000:8000"
 

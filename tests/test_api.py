@@ -1,5 +1,6 @@
 """FastAPI endpoint tests with dependency-injected mock DB/LLM boundaries."""
 
+from pathlib import Path
 from typing import Any
 
 import httpx
@@ -337,3 +338,32 @@ async def test_api_endpoints_and_problem_details() -> None:
         ev_cmp = await client.get("/api/v1/evals/compare?baseline_id=1&candidate_id=2")
         assert ev_cmp.status_code == 200
         assert ev_cmp.json()["case_diffs"][0]["transition"] == "improved"
+
+
+@pytest.mark.asyncio
+async def test_single_container_spa_serving_preserves_api_404(tmp_path: Path) -> None:
+    dist_dir = tmp_path / "dist"
+    assets_dir = dist_dir / "assets"
+    assets_dir.mkdir(parents=True)
+    (dist_dir / "index.html").write_text(
+        "<html><body>groundline-ui</body></html>", encoding="utf-8"
+    )
+    (assets_dir / "bundle.js").write_text("console.log('ok');", encoding="utf-8")
+
+    app = create_app(
+        Settings(env="test", serve_frontend=True, frontend_dist_dir=str(dist_dir)),
+        skip_lifespan=True,
+    )
+    transport = httpx.ASGITransport(app=app)
+    async with httpx.AsyncClient(transport=transport, base_url="http://test") as client:
+        root_res = await client.get("/")
+        assert root_res.status_code == 200
+        assert "groundline-ui" in root_res.text
+
+        asset_res = await client.get("/assets/bundle.js")
+        assert asset_res.status_code == 200
+        assert "console.log('ok');" in asset_res.text
+
+        missing_api = await client.get("/api/v1/unknown-endpoint")
+        assert missing_api.status_code == 404
+        assert missing_api.headers["content-type"].startswith("application/problem+json")

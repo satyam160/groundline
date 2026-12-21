@@ -1,0 +1,31 @@
+databases:
+  - name: groundline-db
+    databaseName: groundline
+    user: groundline
+    plan: free
+    postgresMajorVersion: "16"
+
+services:
+  - type: web
+    name: groundline
+    runtime: docker
+    dockerfilePath: ./Dockerfile
+    plan: free
+    healthCheckPath: /health
+    envVars:
+      - key: GROUNDLINE_ENV
+        value: production
+      - key: GROUNDLINE_DATABASE_URL
+        fromDatabase:
+          name: groundline-db
+          property: connectionString
+      - key: GROUNDLINE_LLM_PROVIDER
+        value: gemini
+      - key: GROUNDLINE_EMBEDDING_PROVIDER
+        value: gemini
+      - key: GEMINI_API_KEY
+        sync: false
+      - key: GROUNDLINE_EMBEDDING_DIMENSIONS
+        value: "768"
+      - key: GROUNDLINE_CORS_ORIGINS
+        value: '["*"]'

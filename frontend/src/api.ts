@@ -22,8 +22,11 @@ export class ApiProblemError extends Error {
   }
 }
 
+const API_BASE = (import.meta.env.VITE_API_BASE_URL ?? "").replace(/\/+$/, "");
+
 async function requestJson<T>(url: string, init?: RequestInit): Promise<T> {
-  const response = await fetch(url, {
+  const target = url.startsWith("/") && API_BASE ? `${API_BASE}${url}` : url;
+  const response = await fetch(target, {
     ...init,
     headers: {
       "Content-Type": "application/json",

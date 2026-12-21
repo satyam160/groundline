@@ -84,7 +84,7 @@ With default `rrf_k = 60` and equal weights (`1.0`), a rank-1 hit in one retriev
 
 ## Quickstart
 
-### 1. Start PostgreSQL (`pgvector:pg16`) and API via Docker Compose
+### 1. Start PostgreSQL (`pgvector:pg16`) and Full-Stack App via Docker Compose
 
 ```bash
 cp .env.example .env
@@ -92,6 +92,26 @@ cp .env.example .env
 docker compose up --build -d
 curl http://localhost:8000/health
 ```
+
+The multi-stage [Dockerfile](Dockerfile) compiles `frontend/dist` and serves both the FastAPI API and the React Developer Console from `http://localhost:8000`.
+
+## Deployment
+
+### Single-Container Full Stack (Recommended)
+
+Because [Dockerfile](Dockerfile) builds the Vite frontend into `/app/frontend/dist` and FastAPI serves static SPA routes when `GROUNDLINE_SERVE_FRONTEND=true` (while preserving `404 application/problem+json` on unknown `/api/*` paths), one container hosts both the UI and API with zero CORS friction and respects `$PORT`:
+
+- **Render Blueprint:** Connect `https://github.com/satyam160/groundline` in Render and deploy via [render.yaml](render.yaml) (provisions PostgreSQL 16 + web service; supply `GEMINI_API_KEY` in the dashboard).
+- **Railway:** Deploy directly from GitHub using [railway.toml](railway.toml), attach a PostgreSQL service with `pgvector` enabled (or Neon/Supabase), and set `GROUNDLINE_DATABASE_URL` and `GEMINI_API_KEY`.
+- **Fly.io:** Run `fly launch --no-deploy` with [fly.toml](fly.toml), attach a `pgvector`-enabled Postgres URL via `fly secrets set GROUNDLINE_DATABASE_URL=... GEMINI_API_KEY=...`, then `fly deploy`.
+- **Cloud Run + Neon / Supabase:** Build and push [Dockerfile](Dockerfile), passing `GROUNDLINE_DATABASE_URL` (pointing to a `pgvector`-enabled Postgres instance) and `GEMINI_API_KEY`.
+
+### Split Frontend + Backend (Optional)
+
+If you host `frontend/` separately (for example on Vercel using [frontend/vercel.json](frontend/vercel.json), Netlify, or Cloudflare Pages):
+
+1. Set `VITE_API_BASE_URL=https://your-api-domain.example.com` in the frontend build environment (see [frontend/.env.example](frontend/.env.example)).
+2. Add your frontend origin to `GROUNDLINE_CORS_ORIGINS` on the backend service (for example `'["https://groundline.vercel.app"]'`).
 
 ### 2. Local Development Setup
 

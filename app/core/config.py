@@ -79,6 +79,8 @@ class Settings(BaseSettings):
     llm_timeout_seconds: float = Field(default=30.0, ge=1.0, le=300.0)
     llm_max_retries: int = Field(default=3, ge=1, le=8)
     eval_dataset_path: str = "eval/golden_set.jsonl"
+    serve_frontend: bool = True
+    frontend_dist_dir: str = "frontend/dist"
 
     @model_validator(mode="after")
     def _validate_invariants(self) -> "Settings":

@@ -9,10 +9,12 @@ from pathlib import Path
 
 from fastapi import FastAPI, Request, Response
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import FileResponse
+from fastapi.staticfiles import StaticFiles
 
 from app.api.routes import router
 from app.core.config import Settings, get_settings
-from app.core.exceptions import register_exception_handlers
+from app.core.exceptions import NotFoundError, register_exception_handlers
 from app.core.logging import configure_logging, request_id_var
 from app.db.pool import create_and_init_pool
 from app.eval.runner import EvalRunner
@@ -113,7 +115,32 @@ def create_app(settings: Settings | None = None, *, skip_lifespan: bool = False)
 
     register_exception_handlers(app)
     app.include_router(router)
+    _mount_frontend_if_present(app, cfg)
     return app
+
+
+def _mount_frontend_if_present(app: FastAPI, cfg: Settings) -> None:
+    """Serve built React console from frontend/dist when present in single-container deploys."""
+    if not cfg.serve_frontend:
+        return
+    dist_dir = Path(cfg.frontend_dist_dir).resolve()
+    index_file = dist_dir / "index.html"
+    if not index_file.is_file():
+        return
+
+    assets_dir = dist_dir / "assets"
+    if assets_dir.is_dir():
+        app.mount("/assets", StaticFiles(directory=assets_dir), name="frontend-assets")
+
+    @app.get("/{full_path:path}", include_in_schema=False)
+    async def serve_spa(full_path: str) -> FileResponse:
+        if full_path == "api" or full_path.startswith("api/"):
+            raise NotFoundError(f"Endpoint /{full_path} not found.")
+        if full_path:
+            candidate = (dist_dir / full_path).resolve()
+            if candidate.is_relative_to(dist_dir) and candidate.is_file():
+                return FileResponse(candidate)
+        return FileResponse(index_file)
 
 
 app = create_app()
