@@ -185,7 +185,7 @@ function logToResult(log: QueryLogSummary): QueryResult {
       vector_weight: 1.0,
       lexical_weight: 1.0,
       min_rrf_score: 0.012,
-      min_vector_similarity: 0.45,
+      min_vector_similarity: 0.65,
       min_lexical_override_score: 0.25,
     },
     max_rrf_score: log.max_rrf_score,
@@ -205,7 +205,7 @@ export function QueryInspectorView() {
   const [queryText, setQueryText] = useState(PRESET_QUERIES[0].query);
   const [topK, setTopK] = useState(5);
   const [minRrf, setMinRrf] = useState(0.012);
-  const [minVecSim, setMinVecSim] = useState(0.45);
+  const [minVecSim, setMinVecSim] = useState(0.65);
   const [promptVersion, setPromptVersion] = useState("v1");
   const [strictCitations, setStrictCitations] = useState(true);
 

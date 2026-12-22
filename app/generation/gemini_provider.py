@@ -35,6 +35,17 @@ def _ensure_gemini_key(api_key: str) -> str:
     return api_key.strip()
 
 
+def _build_genai_client(api_key: str, timeout_seconds: float) -> genai.Client:
+    # Disable internal SDK retries so retry_async controls backoff/timeouts without double-stacking.
+    return genai.Client(
+        api_key=api_key,
+        http_options={
+            "retry_options": {"attempts": 1},
+            "timeout": max(1000, int(timeout_seconds * 1000)),
+        },
+    )
+
+
 def _map_gemini_exception(exc: Exception) -> Exception:
     if isinstance(exc, genai_errors.APIError):
         status = getattr(exc, "code", None)
@@ -58,7 +69,7 @@ class GeminiEmbeddingProvider(EmbeddingProvider):
     def _get_client(self) -> genai.Client:
         if self._client is None:
             key = _ensure_gemini_key(self._settings.gemini_api_key)
-            self._client = genai.Client(api_key=key)
+            self._client = _build_genai_client(key, self._settings.llm_timeout_seconds)
         return self._client
 
     async def embed_texts(
@@ -128,7 +139,7 @@ class GeminiGenerationProvider(GenerationProvider):
     def _get_client(self) -> genai.Client:
         if self._client is None:
             key = _ensure_gemini_key(self._settings.gemini_api_key)
-            self._client = genai.Client(api_key=key)
+            self._client = _build_genai_client(key, self._settings.llm_timeout_seconds)
         return self._client
 
     async def generate_grounded_answer(
@@ -152,13 +163,20 @@ class GeminiGenerationProvider(GenerationProvider):
             try:
                 generation_config: dict[str, Any] = {}
                 if self.model_name.startswith("gemini-4"):
-                    generation_config["thinking_level"] = self._settings.gemini_thinking_level
+                    thinking = self._settings.gemini_thinking_level
+                    generation_config["thinking_level"] = (
+                        "low" if thinking == "minimal" else thinking
+                    )
+                elif self.model_name.startswith("gemini-3"):
+                    generation_config["thinking_level"] = "minimal"
 
                 return await client.aio.interactions.create(
                     model=self.model_name,
                     system_instruction=system_instruction,
                     input=user_input,
                     store=False,
+                    automatic_continuation=False,
+                    timeout=self._settings.llm_timeout_seconds,
                     generation_config=generation_config or None,
                     response_format={
                         "type": "text",

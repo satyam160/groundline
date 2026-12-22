@@ -40,9 +40,9 @@ class Settings(BaseSettings):
         default="",
         validation_alias=AliasChoices("GROUNDLINE_GEMINI_API_KEY", "GEMINI_API_KEY"),
     )
-    gemini_generation_model: str = "gemini-4-hydrogen"
+    gemini_generation_model: str = "gemini-3.5-flash-lite"
     gemini_embedding_model: str = "gemini-embedding-001"
-    gemini_thinking_level: Literal["low", "medium", "high"] = "low"
+    gemini_thinking_level: Literal["minimal", "low", "medium", "high"] = "low"
 
     # OpenAI-compatible configuration (OpenAI, vLLM, Ollama, LiteLLM, etc.)
     openai_base_url: str = Field(
@@ -70,14 +70,14 @@ class Settings(BaseSettings):
     vector_weight: float = Field(default=1.0, ge=0.0, le=10.0)
     lexical_weight: float = Field(default=1.0, ge=0.0, le=10.0)
     min_rrf_score: float = Field(default=0.012, ge=0.0, le=2.0)
-    min_vector_similarity: float = Field(default=0.45, ge=0.0, le=1.0)
+    min_vector_similarity: float = Field(default=0.65, ge=0.0, le=1.0)
     min_lexical_override_score: float = Field(default=0.25, ge=0.0, le=1.0)
     strict_citations: bool = True
     prompt_version: str = "v1"
 
     # Resilience & paths
-    llm_timeout_seconds: float = Field(default=30.0, ge=1.0, le=300.0)
-    llm_max_retries: int = Field(default=3, ge=1, le=8)
+    llm_timeout_seconds: float = Field(default=20.0, ge=1.0, le=300.0)
+    llm_max_retries: int = Field(default=2, ge=1, le=8)
     eval_dataset_path: str = "eval/golden_set.jsonl"
     serve_frontend: bool = True
     frontend_dist_dir: str = "frontend/dist"

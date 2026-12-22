@@ -40,6 +40,19 @@ vector_candidates AS (
         ROW_NUMBER() OVER (ORDER BY vector_similarity DESC, chunk_id ASC)::integer AS vector_rank
     FROM vector_raw
 ),
+lexical_query AS (
+    SELECT
+        nullif(
+            CASE
+                WHEN position('!' IN raw_q) > 0 THEN raw_q
+                ELSE replace(raw_q, ' & ', ' | ')
+            END,
+            ''
+        )::tsquery AS ts_q
+    FROM (
+        SELECT websearch_to_tsquery('english', %(query_text)s)::text AS raw_q
+    ) q
+),
 lexical_raw AS (
     SELECT
         c.chunk_id,
@@ -47,13 +60,10 @@ lexical_raw AS (
         c.chunk_index,
         c.heading,
         c.content,
-        ts_rank_cd(
-            c.search_tsv,
-            websearch_to_tsquery('english', %(query_text)s),
-            32
-        )::double precision AS lexical_score
+        ts_rank_cd(c.search_tsv, lq.ts_q, 32)::double precision AS lexical_score
     FROM document_chunks c
-    WHERE c.search_tsv @@ websearch_to_tsquery('english', %(query_text)s)
+    CROSS JOIN lexical_query lq
+    WHERE lq.ts_q IS NOT NULL AND c.search_tsv @@ lq.ts_q
     ORDER BY lexical_score DESC, c.chunk_id ASC
     LIMIT %(candidate_k)s
 ),

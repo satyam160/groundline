@@ -14,7 +14,7 @@ class RetrievalConfig(BaseModel):
     vector_weight: float = Field(default=1.0, ge=0.0, le=10.0)
     lexical_weight: float = Field(default=1.0, ge=0.0, le=10.0)
     min_rrf_score: float = Field(default=0.012, ge=0.0, le=2.0)
-    min_vector_similarity: float = Field(default=0.45, ge=0.0, le=1.0)
+    min_vector_similarity: float = Field(default=0.65, ge=0.0, le=1.0)
     min_lexical_override_score: float = Field(default=0.25, ge=0.0, le=1.0)
 
 
